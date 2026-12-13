@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -39,6 +39,25 @@ export default function Checkout() {
   // Modal pembayaran manual
   const [showPayModal, setShowPayModal] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+
+  // Form data pengiriman (belum dihubungkan ke database)
+  const [formData, setFormData] = useState({
+    noWa: '',
+    email: '',
+    password: '',
+    device: '',
+    lokasi: '',
+  });
+
+  const handleFormChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleFormSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    console.log('Form checkout:', formData);
+  };
 
   useEffect(() => {
     const load = async () => {
@@ -393,6 +412,165 @@ export default function Checkout() {
               )}
 
             </aside>
+
+
+            {/* =================================
+                 DATA PENGIRIMAN (FORM REVISI)
+            ================================== */}
+
+            <section className="panel" style={{ gridColumn: '1 / -1' }}>
+
+              <h2>
+                Data Pengiriman
+              </h2>
+
+              {/* Notes peringatan */}
+              <p
+                role="note"
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 8,
+                  margin: '0 0 16px',
+                  padding: '12px 14px',
+                  borderRadius: 12,
+                  background: '#fdecec',
+                  border: '1px solid #f5c2c0',
+                  color: '#c0392b',
+                  fontSize: 14,
+                  fontWeight: 600,
+                  lineHeight: 1.5,
+                }}
+              >
+                <span aria-hidden="true" style={{ flexShrink: 0 }}>⚠</span>
+                Setelah username dan password akun dikirim, screenshot beranda aplikasi setelah login berhasil
+              </p>
+
+              <form
+                onSubmit={handleFormSubmit}
+                className="grid gap-4 md:grid-cols-2"
+              >
+
+
+                {/* No WhatsApp */}
+                <div className="flex flex-col gap-1.5">
+
+                  <label htmlFor="no-wa" className="text-sm font-semibold">
+                    No WhatsApp
+                    <span className="ml-1 text-red-500">*</span>
+                  </label>
+
+                  <input
+                    id="no-wa"
+                    name="noWa"
+                    type="tel"
+                    required
+                    value={formData.noWa}
+                    onChange={handleFormChange}
+                    placeholder="08xxxxxxxxxx"
+                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#556B2F] focus:ring-2 focus:ring-[#556B2F]/20"
+                  />
+
+                </div>
+
+
+                {/* Email (opsional) */}
+                <div className="flex flex-col gap-1.5">
+
+                  <label htmlFor="email-akun" className="text-sm font-semibold">
+                    Email
+                    <span className="ml-1.5 text-xs font-normal text-gray-500">
+                      Opsional — untuk akun APK
+                    </span>
+                  </label>
+
+                  <input
+                    id="email-akun"
+                    name="email"
+                    type="email"
+                    value={formData.email}
+                    onChange={handleFormChange}
+                    placeholder="email@contoh.com"
+                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#556B2F] focus:ring-2 focus:ring-[#556B2F]/20"
+                  />
+
+                </div>
+
+
+                {/* Kata Sandi (opsional) */}
+                <div className="flex flex-col gap-1.5">
+
+                  <label htmlFor="kata-sandi" className="text-sm font-semibold">
+                    Kata Sandi
+                    <span className="ml-1.5 text-xs font-normal text-gray-500">
+                      Opsional — untuk akun APK
+                    </span>
+                  </label>
+
+                  <input
+                    id="kata-sandi"
+                    name="password"
+                    type="password"
+                    value={formData.password}
+                    onChange={handleFormChange}
+                    placeholder="••••••••"
+                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#556B2F] focus:ring-2 focus:ring-[#556B2F]/20"
+                  />
+
+                </div>
+
+
+                {/* Device */}
+                <div className="flex flex-col gap-1.5">
+
+                  <label htmlFor="device" className="text-sm font-semibold">
+                    Device
+                  </label>
+
+                  <input
+                    id="device"
+                    name="device"
+                    type="text"
+                    value={formData.device}
+                    onChange={handleFormChange}
+                    placeholder="Contoh: Android, iPhone, Windows"
+                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#556B2F] focus:ring-2 focus:ring-[#556B2F]/20"
+                  />
+
+                </div>
+
+
+                {/* Lokasi */}
+                <div className="flex flex-col gap-1.5 md:col-span-2">
+
+                  <label htmlFor="lokasi" className="text-sm font-semibold">
+                    Lokasi
+                  </label>
+
+                  <input
+                    id="lokasi"
+                    name="lokasi"
+                    type="text"
+                    value={formData.lokasi}
+                    onChange={handleFormChange}
+                    placeholder="Kota/Kabupaten"
+                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#556B2F] focus:ring-2 focus:ring-[#556B2F]/20"
+                  />
+
+                </div>
+
+
+                {/* Tombol submit */}
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#556B2F] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#4a5e29] md:col-span-2 md:justify-self-start"
+                >
+                  Simpan Data
+                </button>
+
+              </form>
+
+            </section>
 
 
           </div>

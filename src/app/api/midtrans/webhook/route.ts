@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
+import { computeExpiresAt } from '@/lib/duration';
 
 // Local testing: use ngrok to expose localhost:3000 and set the URL in Midtrans Dashboard -> Settings -> Configuration -> Payment Notification URL
 export async function POST(request: Request) {
@@ -40,8 +41,22 @@ export async function POST(request: Request) {
       process.env.SUPABASE_SERVICE_ROLE_KEY! // Bypasses RLS
     );
 
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 30);
+    // Ambil durasi produk dari purchase agar expires_at = purchased_at + durasi
+    const { data: purchase } = await supabase
+      .from('purchases')
+      .select('purchased_at, products(duration)')
+      .eq('order_id', orderId)
+      .maybeSingle<{ purchased_at: string; products: { duration: string } | { duration: string }[] | null }>();
+
+    const purchasedAt = purchase?.purchased_at
+      ? new Date(purchase.purchased_at)
+      : new Date();
+    const product = Array.isArray(purchase?.products)
+      ? purchase.products[0]
+      : purchase?.products;
+    const duration = product?.duration ?? null;
+
+    const expiresAt = computeExpiresAt(purchasedAt, duration);
 
     await supabase
       .from('purchases')

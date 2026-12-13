@@ -1,0 +1,163 @@
+/* ==============================
+   SIDEBAR — TOMBOL NAVIGASI
+   (tanpa Tailwind, tanpa shadow)
+============================== */
+.sidebarMenu {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    width: 100%;
+    padding: 13px 15px;
+    border: 0;
+    border-radius: 13px;
+    background-color: transparent !important;
+    color: #4b5563 !important;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    margin-bottom: 5px;
+    transition: background .15s ease, color .15s ease;
+}
+
+
+/* Hover menu non-aktif: hijau sangat muda + teks hijau gelap */
+/* Hover menu non-aktif: hijau pastel + teks hijau daun */
+.sidebarMenu:hover {
+    background-color: #e8f7ef !important;
+    color: #3d8f6d !important;
+    font-weight: 800 !important; /* Supaya pas di-hover jadi bold kayak di desain asli */
+}
+
+/* Aktif (mis. FAQ diklik): hijau pastel + teks hijau daun */
+.sidebarMenuActive, 
+.sidebarMenuActive:hover {
+    background-color: #e8f7ef !important; 
+    color: #3d8f6d !important; 
+    font-weight: 800 !important;
+}
+/* Semua ikon SVG ikut warna teks (currentColor) */
+.sidebarMenu svg {
+    color: inherit !important;
+    stroke: currentColor !important;
+    fill: none;
+}
+
+
+/* Chevron FAQ didorong ke ujung kanan */
+.sidebarMenu svg:last-child {
+    margin-left: auto;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+
+/* ==============================
+   FAQ — AREA BODY (rata tengah)
+============================== */
+.faqContainer {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+}
+
+
+.faqTitle {
+    margin: 0 0 6px;
+    font-size: 28px;
+}
+
+
+.faqSub {
+    margin: 0 0 22px;
+    color: #6b7280;
+}
+
+
+.faqList {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+
+/* ==============================
+   FAQ — KOTAK PERTANYAAN
+   abu-abu sangat muda, border tipis,
+   radius 8px, TANPA shadow
+============================== */
+.faqItem {
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+
+.faqQuestion {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 14px 16px;
+    border: 0;
+    background: transparent;
+    color: #111827;
+    font-weight: bold;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: background .15s ease;
+}
+
+
+.faqQuestion:hover {
+    background: #e5e7eb;
+}
+
+
+.faqQuestion svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    transition: transform .25s ease;
+}
+
+
+.faqQuestion[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+}
+
+
+.faqAnswer {
+    margin: 0;
+    padding: 12px 16px 15px;
+    border-top: 1px solid #e5e7eb;
+    color: #6b7280;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+
+/* ==============================
+   RESPONSIVE — sidebar menyusut
+============================== */
+@media (max-width: 1000px) {
+    .sidebarMenu {
+        justify-content: center;
+        padding: 13px 0;
+    }
+
+
+    .sidebarMenu span {
+        display: none;
+    }
+
+
+    .sidebarMenu svg:last-child {
+        margin-left: 0;
+    }
+}

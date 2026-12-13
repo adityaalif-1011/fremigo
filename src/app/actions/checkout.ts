@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { computeExpiresAt } from '@/lib/duration';
 
 type ManualPurchaseResult = {
   error?: string;
@@ -27,13 +28,15 @@ export async function createManualPurchase(
 
   const { data: product, error: productError } = await supabase
     .from('products')
-    .select('id, price')
+    .select('id, price, duration')
     .eq('id', productId)
     .single();
 
   if (productError || !product) {
     return { error: 'Produk tidak ditemukan.' };
   }
+
+  const purchasedAt = new Date();
 
   const { error: insertError } = await supabase.from('purchases').insert({
     user_id: user.id,
@@ -43,8 +46,8 @@ export async function createManualPurchase(
     status: 'pending',
     payment_proof_url: proofUrl,
     delivery_email: deliveryEmail,
-    expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-    purchased_at: new Date().toISOString(),
+    expires_at: computeExpiresAt(purchasedAt, product.duration).toISOString(),
+    purchased_at: purchasedAt.toISOString(),
   });
 
   if (insertError) {

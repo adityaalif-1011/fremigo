@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { getBuyerEmails } from '@/app/actions/admin';
+import { computeExpiresAt } from '@/lib/duration';
 
 type ProductInfo = {
   name: string;
@@ -197,8 +198,10 @@ export default function AdminPesananPage() {
 
     const supabase = createClient();
 
-    const expiresAt = new Date(
-      Date.now() + 30 * 24 * 60 * 60 * 1000
+    const purchasedAt = p.purchased_at ? new Date(p.purchased_at) : new Date();
+    const expiresAt = computeExpiresAt(
+      purchasedAt,
+      productOf(p)?.duration
     ).toISOString();
 
     const { error: updateError } = await supabase

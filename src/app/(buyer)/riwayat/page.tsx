@@ -19,6 +19,7 @@ type Purchase = {
   status: string;
   account_details: string | null;
   payment_proof_url: string | null;
+  screenshot_url: string | null;
   products: ProductInfo | ProductInfo[] | null;
 };
 
@@ -67,6 +68,81 @@ export default function Riwayat() {
     details: string;
   } | null>(null);
 
+  // Modal upload screenshot
+  const [uploadModal, setUploadModal] = useState<{ id: string } | null>(null);
+  const [viewModal, setViewModal] = useState<{
+    id: string;
+    url: string;
+  } | null>(null);
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const openUpload = (id: string) => {
+    setUploadFile(null);
+    setUploadError(null);
+    setUploadModal({ id });
+  };
+
+  const handleUploadScreenshot = async () => {
+    if (!uploadModal || !uploadFile) return;
+
+    setUploading(true);
+    setUploadError(null);
+
+    try {
+      const supabase = createClient();
+
+      // 1. Upload gambar ke Supabase Storage (bucket: receipts)
+      const ext = uploadFile.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const path = `receipt-${uploadModal.id}-${Date.now()}.${ext}`;
+
+      const { error: uploadErr } = await supabase.storage
+        .from('receipts')
+        .upload(path, uploadFile, { upsert: false });
+
+      if (uploadErr) {
+        throw new Error(uploadErr.message || 'Gagal mengunggah screenshot.');
+      }
+
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from('receipts').getPublicUrl(path);
+
+      if (!publicUrl) {
+        throw new Error('Gagal mendapatkan URL screenshot.');
+      }
+
+      // 2. Simpan URL ke kolom screenshot_url di tabel purchases
+      const { error: updateErr } = await supabase
+        .from('purchases')
+        .update({ screenshot_url: publicUrl })
+        .eq('id', uploadModal.id);
+
+      if (updateErr) {
+        throw new Error(updateErr.message || 'Gagal menyimpan screenshot.');
+      }
+
+      // 3. Perbarui state lokal agar tampilan langsung berubah
+      setPurchases((prev) =>
+        prev.map((p) =>
+          String(p.id) === uploadModal.id
+            ? { ...p, screenshot_url: publicUrl }
+            : p,
+        ),
+      );
+
+      setUploadModal(null);
+      setUploadFile(null);
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : 'Terjadi kesalahan. Coba lagi.',
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
+
   useEffect(() => {
     const load = async () => {
       const supabase = createClient();
@@ -84,7 +160,7 @@ export default function Riwayat() {
         supabase
           .from('purchases')
           .select(
-            'id, purchased_at, expires_at, status, account_details, payment_proof_url, products(name, icon, duration)',
+            'id, purchased_at, expires_at, status, account_details, payment_proof_url, screenshot_url, products(name, icon, duration)',
           )
           .eq('user_id', user.id)
           .order('purchased_at', { ascending: false }),
@@ -182,6 +258,10 @@ export default function Riwayat() {
                 <th>
                   Akun Premium
                 </th>
+
+                <th>
+                  Screenshot
+                </th>
               </tr>
 
             </thead>
@@ -192,7 +272,7 @@ export default function Riwayat() {
               {loading ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={7}
                     className="muted"
                     style={{ textAlign: 'center' }}
                   >
@@ -201,7 +281,7 @@ export default function Riwayat() {
                 </tr>
               ) : purchases.length === 0 ? (
                 <tr>
-                  <td colSpan={6}>
+                  <td colSpan={7}>
                     <div className="empty">
                       Belum ada pembelian.
 
@@ -312,6 +392,69 @@ export default function Riwayat() {
                           </span>
                         )}
                       </td>
+
+                      {/* Screenshot */}
+                      <td>
+                        {p.screenshot_url ? (
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 8,
+                            }}
+                          >
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setViewModal({
+                                  id: String(p.id),
+                                  url: p.screenshot_url as string,
+                                })
+                              }
+                              style={{
+                                padding: 0,
+                                border: 0,
+                                background: 'none',
+                                cursor: 'pointer',
+                                lineHeight: 0,
+                              }}
+                              aria-label={`Lihat screenshot pesanan ${String(p.id)}`}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={p.screenshot_url}
+                                alt="Screenshot beranda aplikasi"
+                                style={{
+                                  width: 44,
+                                  height: 44,
+                                  objectFit: 'cover',
+                                  borderRadius: 8,
+                                  border: '1px solid var(--line)',
+                                }}
+                              />
+                            </button>
+
+                            <button
+                              className="btn btn-soft"
+                              onClick={() =>
+                                setViewModal({
+                                  id: String(p.id),
+                                  url: p.screenshot_url as string,
+                                })
+                              }
+                            >
+                              Lihat Screenshot
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            className="btn btn-outline"
+                            onClick={() => openUpload(String(p.id))}
+                          >
+                            Upload Screenshot
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   );
                 })
@@ -411,6 +554,182 @@ export default function Riwayat() {
               <button
                 className="btn btn-primary"
                 onClick={() => setAccountModal(null)}
+              >
+                Tutup
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+
+      {/* =================================
+           MODAL — UPLOAD SCREENSHOT
+      ================================== */}
+
+      {uploadModal && (
+        <div
+          className="modal show"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Upload Screenshot"
+        >
+          <div className="modal-box">
+
+            <button
+              className="close"
+              onClick={() => {
+                if (!uploading) setUploadModal(null);
+              }}
+              aria-label="Tutup"
+            >
+              ×
+            </button>
+
+            <h2 style={{ margin: '0 0 6px' }}>
+              Upload Screenshot
+            </h2>
+
+            <p className="muted" style={{ marginTop: 0 }}>
+              Pesanan #{uploadModal.id}
+            </p>
+
+            <p style={{ fontSize: 14, marginBottom: 14 }}>
+              Screenshot beranda aplikasi{' '}
+              <b>setelah login berhasil</b> menggunakan akun yang dikirim.
+            </p>
+
+            <div className="field">
+              <label htmlFor="screenshot-file">
+                Pilih Gambar
+              </label>
+
+              <input
+                id="screenshot-file"
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  setUploadFile(e.target.files?.[0] ?? null);
+                  setUploadError(null);
+                }}
+              />
+            </div>
+
+            {uploadFile && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={URL.createObjectURL(uploadFile)}
+                alt="Pratinjau screenshot"
+                style={{
+                  width: '100%',
+                  maxHeight: 220,
+                  objectFit: 'contain',
+                  background: '#f4f6f5',
+                  borderRadius: 12,
+                  padding: 8,
+                  marginTop: 10,
+                }}
+              />
+            )}
+
+            {uploadError && (
+              <p
+                role="alert"
+                style={{
+                  color: '#d9534f',
+                  fontSize: 14,
+                  fontWeight: 600,
+                  marginTop: 12,
+                }}
+              >
+                {uploadError}
+              </p>
+            )}
+
+            <div
+              style={{
+                display: 'flex',
+                gap: 10,
+                marginTop: 20,
+              }}
+            >
+              <button
+                className="btn btn-primary"
+                style={{ flex: 1 }}
+                onClick={handleUploadScreenshot}
+                disabled={!uploadFile || uploading}
+              >
+                {uploading ? 'Mengunggah...' : 'Upload'}
+              </button>
+
+              <button
+                className="btn btn-outline"
+                onClick={() => setUploadModal(null)}
+                disabled={uploading}
+              >
+                Batal
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+
+      {/* =================================
+           MODAL — LIHAT SCREENSHOT
+      ================================== */}
+
+      {viewModal && (
+        <div
+          className="modal show"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Screenshot Beranda Aplikasi"
+        >
+          <div className="modal-box">
+
+            <button
+              className="close"
+              onClick={() => setViewModal(null)}
+              aria-label="Tutup"
+            >
+              ×
+            </button>
+
+            <h2 style={{ margin: '0 0 6px' }}>
+              Screenshot Beranda Aplikasi
+            </h2>
+
+            <p className="muted" style={{ marginTop: 0 }}>
+              Pesanan #{viewModal.id}
+            </p>
+
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={viewModal.url}
+              alt="Screenshot beranda aplikasi"
+              style={{
+                width: '100%',
+                maxHeight: '60vh',
+                objectFit: 'contain',
+                background: '#f4f6f5',
+                borderRadius: 12,
+                padding: 8,
+              }}
+            />
+
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'flex-end',
+                marginTop: 20,
+              }}
+            >
+              <button
+                className="btn btn-primary"
+                onClick={() => setViewModal(null)}
               >
                 Tutup
               </button>

@@ -3,11 +3,14 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BuyerIcons, BuyerSidebar, BuyerTopbar } from '@/components/BuyerChrome';
+import { useActiveView } from '@/components/ActiveViewContext';
+import Faq from '@/components/Faq';
 import PageTransition from '@/components/PageTransition';
 import '@/styles/home.css';
 
 export default function Home() {
   const router = useRouter();
+  const { activeView } = useActiveView();
   return (
     <>
       {/* ==============================
@@ -41,6 +44,15 @@ export default function Home() {
           <PageTransition>
 
           <div className="container">
+
+
+            {activeView === 'faq' ? (
+
+              <Faq />
+
+            ) : (
+
+              <>
 
 
             {/* ==============================
@@ -246,6 +258,10 @@ export default function Home() {
 
             </section>
 
+
+              </>
+
+            )}
 
           </div>
 
